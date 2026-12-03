@@ -4,5 +4,15 @@ version = "0.1.0"
 lang = "c"
 edition = "c23"
 
+[toolchain]
+compiler = "clang"
+
+[build]
+warnings = "pedantic"
+warnings-as-errors = true
+
+[lint]
+allow = ["clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling"]
+
 [lib]
 kind = "static"

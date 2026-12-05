@@ -178,7 +178,7 @@ cuno_test(new_allocates_typed_object) {
     Vec3 *v = ARENA_NEW(&arena, Vec3);
     cuno_require_ne(v, nullptr);
     cuno_check(align_is_aligned((uintptr_t)v, alignof(Vec3)));
-    *v = (Vec3){ 1.0f, 2.0f, 3.0f };
+    *v = (Vec3){1.0f, 2.0f, 3.0f};
     cuno_check_approx(v->z, 3.0f, 0.0f);
 }
 

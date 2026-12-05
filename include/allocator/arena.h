@@ -19,13 +19,15 @@ typedef struct ArenaMark {
 
 ALLOCATOR_API void arena_init(Arena *arena, void *buf, size_t cap);
 [[nodiscard]] ALLOCATOR_API void *arena_alloc(Arena *arena, size_t size, size_t align);
-[[nodiscard]] ALLOCATOR_API void *arena_alloc_array(Arena *arena, size_t count, size_t size, size_t align);
+[[nodiscard]] ALLOCATOR_API void *arena_alloc_array(Arena *arena, size_t count, size_t size,
+                                                    size_t align);
 ALLOCATOR_API void arena_reset(Arena *arena);
 [[nodiscard]] ALLOCATOR_API ArenaMark arena_mark(const Arena *arena);
 ALLOCATOR_API void arena_rewind(Arena *arena, ArenaMark mark);
 
 #define ARENA_NEW(arena, T) ((T *)arena_alloc((arena), sizeof(T), alignof(T)))
-#define ARENA_NEW_ARRAY(arena, T, count) ((T *)arena_alloc_array((arena), (count), sizeof(T), alignof(T)))
+#define ARENA_NEW_ARRAY(arena, T, count)                                                           \
+    ((T *)arena_alloc_array((arena), (count), sizeof(T), alignof(T)))
 
 #ifdef __cplusplus
 }

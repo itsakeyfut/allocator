@@ -36,3 +36,14 @@ void arena_reset(Arena *arena) {
     assert(arena != nullptr);
     arena->offset = 0;
 }
+
+ArenaMark arena_mark(const Arena *arena) {
+    assert((arena != nullptr));
+    return (ArenaMark){.offset = arena->offset};
+}
+
+void arena_rewind(Arena *arena, ArenaMark mark) {
+    assert(arena != nullptr);
+    assert(mark.offset <= arena->offset);
+    arena->offset = mark.offset;
+}

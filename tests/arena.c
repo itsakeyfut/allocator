@@ -131,3 +131,36 @@ cuno_test(reset_reuses_memory) {
     cuno_check_eq(arena.offset, 0);
     cuno_check_eq(arena_alloc(&arena, 32, 8), first);
 }
+
+cuno_test(rewind_releases_only_after_mark) {
+    alignas(16) unsigned char buf[64];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+
+    void *kept = arena_alloc(&arena, 8, 8);
+    cuno_require_ne(kept, nullptr);
+
+    ArenaMark mark = arena_mark(&arena);
+    void *scratch = arena_alloc(&arena, 32, 8);
+    cuno_require_ne(scratch, nullptr);
+
+    arena_rewind(&arena, mark);
+    cuno_check_eq(arena.offset, 8);
+    cuno_check_eq(arena_alloc(&arena, 32, 8), scratch);
+}
+
+cuno_test(marks_can_be_nested) {
+    alignas(16) unsigned char buf[64];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+
+    ArenaMark outer = arena_mark(&arena);
+    cuno_require_ne(arena_alloc(&arena, 8, 1), nullptr);
+    ArenaMark inner = arena_mark(&arena);
+    cuno_require_ne(arena_alloc(&arena, 8, 1), nullptr);
+
+    arena_rewind(&arena, inner);
+    cuno_check_eq(arena.offset, 8);
+    arena_rewind(&arena, outer);
+    cuno_check_eq(arena.offset, 0);
+}

@@ -55,6 +55,20 @@ buf                                                      buf + cap
 - Rust：`bumpalo`
 - LLVM / Clang：`BumpPtrAllocator`（AST などの確保に使われている）
 
+## 一時スコープ（mark / rewind）
+
+`arena_mark` で現在の `offset` を記録し、`arena_rewind` でそこへ戻す。
+mark より後に確保したものだけがまとめて解放され、mark より前に確保したものは残る。
+
+```
+mark = arena_mark(&arena);          | kept |
+                                    |      ^ mark
+tmp = arena_alloc(&arena, ...);     | kept | tmp |
+arena_rewind(&arena, mark);         | kept |
+```
+
+mark は入れ子にできる。内側から順に rewind する（スタックと同じ順序）。
+
 ## API
 
 | 関数 / マクロ | 説明 |
@@ -62,10 +76,13 @@ buf                                                      buf + cap
 | `void arena_init(Arena *arena, void *buf, size_t cap)` | `buf` から `cap` バイトを切り分ける Arena を初期化する。`buf` は `nullptr` でもよいが、そのときは `cap` は 0 |
 | `void *arena_alloc(Arena *arena, size_t size, size_t align)` | `align` 境界にそろった `size` バイトを確保する。足りなければ `nullptr`。`size == 0` も `nullptr`。中身は初期化されない |
 | `void arena_reset(Arena *arena)` | すべての確保を捨てる |
+| `ArenaMark arena_mark(const Arena *arena)` | 現在位置を記録する |
+| `void arena_rewind(Arena *arena, ArenaMark mark)` | 記録した位置まで戻す |
 
 **契約**（破ると `assert` で止まる）
 - `arena` は `nullptr` でないこと
 - `align` は 2 の累乗であること
+- `arena_rewind` に渡す mark は、その Arena で、現在位置より前に取ったものであること
 
 **失敗しても状態は変わらない**：`arena_alloc` が `nullptr` を返したとき、`offset` は変わらない。
 

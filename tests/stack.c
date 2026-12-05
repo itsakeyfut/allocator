@@ -81,3 +81,111 @@ cuno_test(reset_discards_everything) {
     cuno_check_eq(stack.last, 0);
     cuno_check_eq(stack_allocator_alloc(&stack, 8, 8), first);
 }
+
+cuno_test(free_restores_previous_state) {
+    alignas(16) unsigned char buf[128];
+    StackAllocator stack;
+    stack_allocator_init(&stack, buf, sizeof buf);
+
+    cuno_require_ne(stack_allocator_alloc(&stack, 5, 1), nullptr);
+    size_t offset = stack.offset;
+    size_t last = stack.last;
+
+    void *p = stack_allocator_alloc(&stack, 8, 16);
+    cuno_require_ne(p, nullptr);
+    stack_allocator_free(&stack, p);
+    cuno_check_eq(stack.offset, offset);
+    cuno_check_eq(stack.last, last);
+}
+
+cuno_test(lifo_frees_empty_the_stack) {
+    alignas(16) unsigned char buf[256];
+    StackAllocator stack;
+    stack_allocator_init(&stack, buf, sizeof buf);
+
+    void *a = stack_allocator_alloc(&stack, 10, 8);
+    void *b = stack_allocator_alloc(&stack, 20, 16);
+    void *c = stack_allocator_alloc(&stack, 30, 4);
+    cuno_require_ne(a, nullptr);
+    cuno_require_ne(b, nullptr);
+    cuno_require_ne(c, nullptr);
+
+    stack_allocator_free(&stack, c);
+    stack_allocator_free(&stack, b);
+    stack_allocator_free(&stack, a);
+    cuno_check_eq(stack.offset, 0);
+    cuno_check_eq(stack.last, 0);
+}
+
+cuno_test(freed_space_is_reused) {
+    alignas(16) unsigned char buf[128];
+    StackAllocator stack;
+    stack_allocator_init(&stack, buf, sizeof buf);
+
+    void *first = stack_allocator_alloc(&stack, 16, 8);
+    cuno_require_ne(first, nullptr);
+    stack_allocator_free(&stack, first);
+    cuno_check_eq(stack_allocator_alloc(&stack, 16, 8), first);
+}
+
+cuno_test(free_null_does_nothing) {
+    alignas(16) unsigned char buf[64];
+    StackAllocator stack;
+    stack_allocator_init(&stack, buf, sizeof buf);
+    cuno_require_ne(stack_allocator_alloc(&stack, 8, 1), nullptr);
+    size_t offset = stack.offset;
+
+    stack_allocator_free(&stack, nullptr);
+    cuno_check_eq(stack.offset, offset);
+}
+
+static uint32_t next_random(uint32_t *state) {
+    *state = *state * 1664525u + 1013904223u;
+    return *state >> 8;
+}
+
+cuno_test(random_lifo_operations_keep_blocks_intact) {
+    enum { MAX_BLOCKS = 64, STEPS = 3000 };
+    alignas(64) static unsigned char buf[8192];
+    StackAllocator stack;
+    stack_allocator_init(&stack, buf, sizeof buf);
+
+    unsigned char *blocks[MAX_BLOCKS];
+    size_t sizes[MAX_BLOCKS];
+    unsigned char tags[MAX_BLOCKS];
+    size_t count = 0;
+    uint32_t seed = 2026;
+
+    for (int step = 0; step < STEPS; step++) {
+        uint32_t r = next_random(&seed);
+        bool push = count == 0 || (count < MAX_BLOCKS && r % 3 != 0);
+
+        if (push) {
+            size_t size = 1 + r % 100;
+            size_t align = (size_t)1 << (r % 7);
+            unsigned char *p = stack_allocator_alloc(&stack, size, align);
+            if (p == nullptr) {
+                continue;
+            }
+            cuno_require(align_is_aligned((uintptr_t)p, align));
+            unsigned char tag = (unsigned char)(step & 0xFF);
+            memset(p, tag, size);
+            blocks[count] = p;
+            sizes[count] = size;
+            tags[count] = tag;
+            count++;
+        } else {
+            count--;
+            for (size_t i = 0; i < sizes[count]; i++) {
+                cuno_require_eq(blocks[count][i], tags[count]);
+            }
+            stack_allocator_free(&stack, blocks[count]);
+        }
+    }
+
+    while (count > 0) {
+        count--;
+        stack_allocator_free(&stack, blocks[count]);
+    }
+    cuno_check_eq(stack.offset, 0);
+}

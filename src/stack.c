@@ -44,6 +44,22 @@ void *stack_allocator_alloc(StackAllocator *stack, size_t size, size_t align) {
     return stack->buf + start;
 }
 
+void stack_allocator_free(StackAllocator *stack, void *ptr) {
+    assert(stack != nullptr);
+    if (ptr == nullptr) {
+        return;
+    }
+
+    unsigned char *p = ptr;
+    assert(p >= stack->buf && p < stack->buf + stack->cap);
+    assert((size_t)(p - stack->buf) == stack->last);
+
+    StackHeader header;
+    memcpy(&header, p - sizeof(StackHeader), sizeof header);
+    stack->offset = header.prev_offset;
+    stack->last = header.prev_last;
+}
+
 void stack_allocator_reset(StackAllocator *stack) {
     assert(stack != nullptr);
     stack->offset = 0;

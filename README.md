@@ -102,3 +102,54 @@ $ cuno test --sanitize address,undefined
 [profile.dev]
 sanitize = ["address", "undefined"]
 ```
+
+### 異常終了を期待するテスト（death test）を書きたい
+
+アロケータでは、呼び出し側のバグ（契約違反）を `assert` で検出している。
+
+- Stack Allocator：最後に確保したブロック以外を解放したら止まる
+- Arena：現在位置より先の mark へ rewind したら止まる
+- 共通：アラインメントに 2 の累乗以外を渡したら止まる
+
+しかし、cuno には「このテストはプロセスが異常終了すれば成功」と書く仕組みがない。
+結果を報告せずに終了したテストは失敗として扱われるので、`assert` が正しく働くことをテストできない。
+
+```c
+cuno_test("free out of order aborts") {
+    alignas(16) unsigned char buf[128];
+    StackAllocator stack;
+    stack_allocator_init(&stack, buf, sizeof buf);
+    void *a = stack_allocator_alloc(&stack, 8, 8);
+    void *b = stack_allocator_alloc(&stack, 8, 8);
+    stack_allocator_free(&stack, a); // ここで assert が失敗する → テストも失敗扱いになる
+}
+```
+
+cuno はテストを 1 つずつ別プロセスで実行しているので、異常終了を「期待どおり」と判定する仕組みとは相性が良いはず。
+
+他の言語・ツールでは次のように書ける。
+
+- Rust：`#[should_panic(expected = "...")]`
+- GoogleTest：`EXPECT_DEATH(statement, "正規表現")`
+
+expected:
+
+```c
+cuno_test_aborts("free out of order aborts") {
+    ...
+    stack_allocator_free(&stack, a);
+}
+```
+
+標準エラー出力に特定のメッセージが出ることも確かめられると、狙った `assert` で止まったのか、別の原因でクラッシュしたのかを区別できる。
+
+```c
+cuno_test_aborts("free out of order aborts", "stack->last") {
+    ...
+}
+```
+
+考慮が必要そうな点：
+
+- `release` プロファイルでは `assert` が無効になる（`debug-assertions = false`）ので、異常終了しない。そのときはテストを失敗ではなくスキップ扱いにしてほしい
+- Windows でデバッグ版の C ランタイムを使う場合、`assert` の失敗時にダイアログが表示されることがある。テストの実行が止まらないよう、cuno 側で抑止してほしい

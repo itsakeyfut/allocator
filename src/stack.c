@@ -1,0 +1,75 @@
+#include <allocator/stack.h>
+
+#include <allocator/align.h>
+
+#include <assert.h>
+#include <stdckdint.h>
+#include <stdint.h>
+#include <string.h>
+
+typedef struct StackHeader {
+    size_t prev_offset;
+    size_t prev_last;
+} StackHeader;
+
+void stack_allocator_init(StackAllocator *stack, void *buf, size_t cap) {
+    assert(stack != nullptr);
+    assert(buf != nullptr || cap == 0);
+    *stack = (StackAllocator){ .buf = buf, .cap = cap };
+}
+
+void *stack_allocator_alloc(StackAllocator *stack, size_t size, size_t align) {
+    assert(stack != nullptr);
+    assert(align_is_power_of_two(align));
+    if (size == 0) {
+        return nullptr;
+    }
+
+    size_t effective_align = align > alignof(StackHeader) ? align : alignof(StackHeader);
+    uintptr_t after_header = (uintptr_t)stack->buf + stack->offset + sizeof(StackHeader);
+    size_t padding = align_padding(after_header, effective_align);
+
+    size_t start;
+    size_t end;
+    if (ckd_add(&start, stack->offset, padding) || ckd_add(&start, start, sizeof(StackHeader)) ||
+        ckd_add(&end, start, size) || end > stack->cap) {
+        return nullptr;
+    }
+
+    StackHeader header = { .prev_offset = stack->offset, .prev_last = stack->last };
+    memcpy(stack->buf + start - sizeof(StackHeader), &header, sizeof header);
+
+    stack->offset = end;
+    stack->last = start;
+    return stack->buf + start;
+}
+
+void stack_allocator_reset(StackAllocator *stack) {
+    assert(stack != nullptr);
+    stack->offset = 0;
+    stack->last = 0;
+}
+
+#ifdef CUNO_TEST
+#include <cuno/test.h>
+
+cuno_test(header_is_aligned_for_its_members) {
+    cuno_check_eq(sizeof(StackHeader) % alignof(StackHeader), 0);
+}
+
+cuno_test(alloc_writes_header_just_before_the_block) {
+    alignas(16) unsigned char buf[64];
+    StackAllocator stack;
+    stack_allocator_init(&stack, buf, sizeof buf);
+
+    unsigned char *a = stack_allocator_alloc(&stack, 4, 1);
+    unsigned char *b = stack_allocator_alloc(&stack, 4, 1);
+    cuno_require_ne(a, nullptr);
+    cuno_require_ne(b, nullptr);
+
+    StackHeader header;
+    memcpy(&header, b - sizeof(StackHeader), sizeof header);
+    cuno_check_eq(header.prev_offset, (size_t)(a + 4 - buf));
+    cuno_check_eq(header.prev_last, (size_t)(a - buf));
+}
+#endif

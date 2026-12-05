@@ -19,7 +19,7 @@ cuno_test(alloc_returns_aligned_memory) {
     StackAllocator stack;
     stack_allocator_init(&stack, buf, sizeof buf);
 
-    size_t aligns[] = { 1, 2, 8, 16, 64 };
+    size_t aligns[] = {1, 2, 8, 16, 64};
     for (size_t i = 0; i < sizeof aligns / sizeof aligns[0]; i++) {
         void *p = stack_allocator_alloc(&stack, 3, aligns[i]);
         cuno_require_ne(p, nullptr);

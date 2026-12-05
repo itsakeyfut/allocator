@@ -15,7 +15,7 @@ typedef struct StackHeader {
 void stack_allocator_init(StackAllocator *stack, void *buf, size_t cap) {
     assert(stack != nullptr);
     assert(buf != nullptr || cap == 0);
-    *stack = (StackAllocator){ .buf = buf, .cap = cap };
+    *stack = (StackAllocator){.buf = buf, .cap = cap};
 }
 
 void *stack_allocator_alloc(StackAllocator *stack, size_t size, size_t align) {
@@ -36,7 +36,7 @@ void *stack_allocator_alloc(StackAllocator *stack, size_t size, size_t align) {
         return nullptr;
     }
 
-    StackHeader header = { .prev_offset = stack->offset, .prev_last = stack->last };
+    StackHeader header = {.prev_offset = stack->offset, .prev_last = stack->last};
     memcpy(stack->buf + start - sizeof(StackHeader), &header, sizeof header);
 
     stack->offset = end;

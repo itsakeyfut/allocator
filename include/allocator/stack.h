@@ -15,7 +15,8 @@ typedef struct StackAllocator {
 } StackAllocator;
 
 ALLOCATOR_API void stack_allocator_init(StackAllocator *stack, void *buf, size_t cap);
-[[nodiscard]] ALLOCATOR_API void *stack_allocator_alloc(StackAllocator *stack, size_t size, size_t align);
+[[nodiscard]] ALLOCATOR_API void *stack_allocator_alloc(StackAllocator *stack, size_t size,
+                                                        size_t align);
 ALLOCATOR_API void stack_allocator_reset(StackAllocator *stack);
 
 #ifdef __cplusplus

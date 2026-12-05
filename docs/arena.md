@@ -75,9 +75,12 @@ mark は入れ子にできる。内側から順に rewind する（スタック�
 | --- | --- |
 | `void arena_init(Arena *arena, void *buf, size_t cap)` | `buf` から `cap` バイトを切り分ける Arena を初期化する。`buf` は `nullptr` でもよいが、そのときは `cap` は 0 |
 | `void *arena_alloc(Arena *arena, size_t size, size_t align)` | `align` 境界にそろった `size` バイトを確保する。足りなければ `nullptr`。`size == 0` も `nullptr`。中身は初期化されない |
+| `void *arena_alloc_array(Arena *arena, size_t count, size_t size, size_t align)` | `count` 個 × `size` バイトを確保する。掛け算が溢れたら `nullptr` |
 | `void arena_reset(Arena *arena)` | すべての確保を捨てる |
 | `ArenaMark arena_mark(const Arena *arena)` | 現在位置を記録する |
 | `void arena_rewind(Arena *arena, ArenaMark mark)` | 記録した位置まで戻す |
+| `ARENA_NEW(arena, T)` | 型 `T` 1 個分を確保し、`T *` で返す |
+| `ARENA_NEW_ARRAY(arena, T, count)` | 型 `T` を `count` 個分確保し、`T *` で返す |
 
 **契約**（破ると `assert` で止まる）
 - `arena` は `nullptr` でないこと

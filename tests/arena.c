@@ -164,3 +164,42 @@ cuno_test(marks_can_be_nested) {
     arena_rewind(&arena, outer);
     cuno_check_eq(arena.offset, 0);
 }
+
+cuno_test(new_allocates_typed_object) {
+    typedef struct Vec3 {
+        float x, y, z;
+    } Vec3;
+
+    alignas(16) unsigned char buf[64];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+    cuno_require_ne(arena_alloc(&arena, 1, 1), nullptr);
+
+    Vec3 *v = ARENA_NEW(&arena, Vec3);
+    cuno_require_ne(v, nullptr);
+    cuno_check(align_is_aligned((uintptr_t)v, alignof(Vec3)));
+    *v = (Vec3){ 1.0f, 2.0f, 3.0f };
+    cuno_check_approx(v->z, 3.0f, 0.0f);
+}
+
+cuno_test(new_array_allocates_count_elements) {
+    alignas(16) unsigned char buf[64];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+
+    int *xs = ARENA_NEW_ARRAY(&arena, int, 10);
+    cuno_require_ne(xs, nullptr);
+    for (int i = 0; i < 10; i++) {
+        xs[i] = i;
+    }
+    cuno_check_eq(xs[9], 9);
+    cuno_check_eq(arena.offset, 10 * sizeof(int));
+}
+
+cuno_test(new_array_detects_count_overflow) {
+    alignas(16) unsigned char buf[64];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+    cuno_check_eq(ARENA_NEW_ARRAY(&arena, int, SIZE_MAX / 2), nullptr);
+    cuno_check_eq(arena.offset, 0);
+}

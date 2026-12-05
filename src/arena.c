@@ -32,6 +32,14 @@ void *arena_alloc(Arena *arena, size_t size, size_t align) {
     return arena->buf + start;
 }
 
+void *arena_alloc_array(Arena *arena, size_t count, size_t size, size_t align) {
+    size_t total;
+    if (ckd_mul(&total, count, size)) {
+        return nullptr;
+    }
+    return arena_alloc(arena, total, align);
+}
+
 void arena_reset(Arena *arena) {
     assert(arena != nullptr);
     arena->offset = 0;

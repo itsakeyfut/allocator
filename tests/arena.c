@@ -1,0 +1,133 @@
+#include <cuno/test.h>
+
+#include <stdint.h>
+#include <string.h>
+
+#include <allocator/align.h>
+#include <allocator/arena.h>
+
+static bool inside(const Arena *arena, const void *p, size_t size) {
+    uintptr_t begin = (uintptr_t)arena->buf;
+    uintptr_t end = begin + arena->cap;
+    uintptr_t q = (uintptr_t)p;
+    return q >= begin && q + size <= end;
+}
+
+cuno_test(init_starts_empty) {
+    alignas(16) unsigned char buf[64];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+    cuno_check_eq(arena.buf, buf);
+    cuno_check_eq(arena.cap, 64);
+    cuno_check_eq(arena.offset, 0);
+}
+
+cuno_test(alloc_returns_memory_inside_buffer) {
+    alignas(16) unsigned char buf[64];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+
+    void *p = arena_alloc(&arena, 16, 1);
+    cuno_require_ne(p, nullptr);
+    cuno_check(inside(&arena, p, 16));
+    memset(p, 0xAB, 16);
+}
+
+cuno_test(allocations_do_not_overlap) {
+    alignas(16) unsigned char buf[64];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+
+    unsigned char *a = arena_alloc(&arena, 10, 1);
+    unsigned char *b = arena_alloc(&arena, 10, 1);
+    cuno_require_ne(a, nullptr);
+    cuno_require_ne(b, nullptr);
+    cuno_check_ge(b, a + 10);
+}
+
+cuno_test(alloc_respects_alignment) {
+    alignas(16) unsigned char buf[64];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+
+    cuno_require_ne(arena_alloc(&arena, 1, 1), nullptr);
+    void *p = arena_alloc(&arena, 8, 8);
+    cuno_require_ne(p, nullptr);
+    cuno_check(align_is_aligned((uintptr_t)p, 8));
+    cuno_check_eq(arena.offset, 16);
+}
+
+cuno_test(alignment_is_relative_to_address_not_offset) {
+    alignas(16) unsigned char raw[65];
+    Arena arena;
+    arena_init(&arena, raw + 1, 64);
+
+    void *p = arena_alloc(&arena, 4, 8);
+    cuno_require_ne(p, nullptr);
+    cuno_check(align_is_aligned((uintptr_t)p, 8));
+    cuno_check_eq(arena.offset, 7 + 4);
+}
+
+cuno_test(exact_fit_succeeds) {
+    alignas(16) unsigned char buf[16];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+    cuno_check_ne(arena_alloc(&arena, 16, 1), nullptr);
+    cuno_check_eq(arena.offset, 16);
+}
+
+cuno_test(alloc_fails_when_full_and_keeps_state) {
+    alignas(16) unsigned char buf[16];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+    cuno_require_ne(arena_alloc(&arena, 10, 1), nullptr);
+
+    cuno_check_eq(arena_alloc(&arena, 7, 1), nullptr);
+    cuno_check_eq(arena.offset, 10);
+    cuno_check_ne(arena_alloc(&arena, 6, 1), nullptr);
+}
+
+cuno_test(padding_counts_toward_capacity) {
+    alignas(16) unsigned char buf[16];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+    cuno_require_ne(arena_alloc(&arena, 1, 1), nullptr);
+
+    cuno_check_eq(arena_alloc(&arena, 8, 16), nullptr);
+    cuno_check_eq(arena.offset, 1);
+}
+
+cuno_test(zero_size_returns_null) {
+    alignas(16) unsigned char buf[16];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+    cuno_check_eq(arena_alloc(&arena, 0, 1), nullptr);
+    cuno_check_eq(arena.offset, 0);
+}
+
+cuno_test(huge_size_does_not_overflow) {
+    alignas(16) unsigned char buf[16];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+    cuno_require_ne(arena_alloc(&arena, 1, 1), nullptr);
+    cuno_check_eq(arena_alloc(&arena, SIZE_MAX, 1), nullptr);
+    cuno_check_eq(arena.offset, 1);
+}
+
+cuno_test(empty_arena_cannot_allocate) {
+    Arena arena;
+    arena_init(&arena, nullptr, 0);
+    cuno_check_eq(arena_alloc(&arena, 1, 1), nullptr);
+}
+
+cuno_test(reset_reuses_memory) {
+    alignas(16) unsigned char buf[64];
+    Arena arena;
+    arena_init(&arena, buf, sizeof buf);
+
+    void *first = arena_alloc(&arena, 32, 8);
+    cuno_require_ne(arena_alloc(&arena, 16, 8), nullptr);
+    arena_reset(&arena);
+    cuno_check_eq(arena.offset, 0);
+    cuno_check_eq(arena_alloc(&arena, 32, 8), first);
+}

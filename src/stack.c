@@ -69,11 +69,11 @@ void stack_allocator_reset(StackAllocator *stack) {
 #ifdef CUNO_TEST
 #include <cuno/test.h>
 
-cuno_test(header_is_aligned_for_its_members) {
+cuno_test("header is aligned for its members") {
     cuno_check_eq(sizeof(StackHeader) % alignof(StackHeader), 0);
 }
 
-cuno_test(alloc_writes_header_just_before_the_block) {
+cuno_test("alloc writes header just before the block") {
     alignas(16) unsigned char buf[64];
     StackAllocator stack;
     stack_allocator_init(&stack, buf, sizeof buf);

@@ -6,7 +6,7 @@
 #include <allocator/align.h>
 #include <allocator/stack.h>
 
-cuno_test(init_starts_empty) {
+cuno_test("init starts empty") {
     alignas(16) unsigned char buf[64];
     StackAllocator stack;
     stack_allocator_init(&stack, buf, sizeof buf);
@@ -14,7 +14,7 @@ cuno_test(init_starts_empty) {
     cuno_check_eq(stack.last, 0);
 }
 
-cuno_test(alloc_returns_aligned_memory) {
+cuno_test("alloc returns aligned memory") {
     alignas(64) unsigned char buf[256];
     StackAllocator stack;
     stack_allocator_init(&stack, buf, sizeof buf);
@@ -27,7 +27,7 @@ cuno_test(alloc_returns_aligned_memory) {
     }
 }
 
-cuno_test(misaligned_backing_buffer_still_aligns) {
+cuno_test("misaligned backing buffer still aligns") {
     alignas(16) unsigned char raw[129];
     StackAllocator stack;
     stack_allocator_init(&stack, raw + 1, 128);
@@ -37,7 +37,7 @@ cuno_test(misaligned_backing_buffer_still_aligns) {
     cuno_check(align_is_aligned((uintptr_t)p, 16));
 }
 
-cuno_test(header_space_counts_toward_capacity) {
+cuno_test("header space counts toward capacity") {
     alignas(16) unsigned char buf[32];
     StackAllocator stack;
     stack_allocator_init(&stack, buf, sizeof buf);
@@ -48,7 +48,7 @@ cuno_test(header_space_counts_toward_capacity) {
     cuno_check_eq(stack.offset, sizeof buf);
 }
 
-cuno_test(alloc_failure_keeps_state) {
+cuno_test("alloc failure keeps state") {
     alignas(16) unsigned char buf[64];
     StackAllocator stack;
     stack_allocator_init(&stack, buf, sizeof buf);
@@ -63,13 +63,13 @@ cuno_test(alloc_failure_keeps_state) {
     cuno_check_eq(stack.last, last);
 }
 
-cuno_test(empty_stack_cannot_allocate) {
+cuno_test("empty stack cannot allocate") {
     StackAllocator stack;
     stack_allocator_init(&stack, nullptr, 0);
     cuno_check_eq(stack_allocator_alloc(&stack, 1, 1), nullptr);
 }
 
-cuno_test(reset_discards_everything) {
+cuno_test("reset discards everything") {
     alignas(16) unsigned char buf[128];
     StackAllocator stack;
     stack_allocator_init(&stack, buf, sizeof buf);
@@ -82,7 +82,7 @@ cuno_test(reset_discards_everything) {
     cuno_check_eq(stack_allocator_alloc(&stack, 8, 8), first);
 }
 
-cuno_test(free_restores_previous_state) {
+cuno_test("free restores previous state") {
     alignas(16) unsigned char buf[128];
     StackAllocator stack;
     stack_allocator_init(&stack, buf, sizeof buf);
@@ -98,7 +98,7 @@ cuno_test(free_restores_previous_state) {
     cuno_check_eq(stack.last, last);
 }
 
-cuno_test(lifo_frees_empty_the_stack) {
+cuno_test("lifo frees empty the stack") {
     alignas(16) unsigned char buf[256];
     StackAllocator stack;
     stack_allocator_init(&stack, buf, sizeof buf);
@@ -117,7 +117,7 @@ cuno_test(lifo_frees_empty_the_stack) {
     cuno_check_eq(stack.last, 0);
 }
 
-cuno_test(freed_space_is_reused) {
+cuno_test("freed space is reused") {
     alignas(16) unsigned char buf[128];
     StackAllocator stack;
     stack_allocator_init(&stack, buf, sizeof buf);
@@ -128,7 +128,7 @@ cuno_test(freed_space_is_reused) {
     cuno_check_eq(stack_allocator_alloc(&stack, 16, 8), first);
 }
 
-cuno_test(free_null_does_nothing) {
+cuno_test("free null does nothing") {
     alignas(16) unsigned char buf[64];
     StackAllocator stack;
     stack_allocator_init(&stack, buf, sizeof buf);
@@ -144,7 +144,7 @@ static uint32_t next_random(uint32_t *state) {
     return *state >> 8;
 }
 
-cuno_test(random_lifo_operations_keep_blocks_intact) {
+cuno_test("random lifo operations keep blocks intact") {
     enum { MAX_BLOCKS = 64, STEPS = 3000 };
     alignas(64) static unsigned char buf[8192];
     StackAllocator stack;

@@ -1,8 +1,7 @@
 [package]
 name = "allocator"
 version = "0.1.0"
-lang = "c"
-edition = "c23"
+c-std = "c23"
 
 [toolchain]
 compiler = "clang"

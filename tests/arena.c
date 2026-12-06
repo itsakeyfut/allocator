@@ -13,7 +13,7 @@ static bool inside(const Arena *arena, const void *p, size_t size) {
     return q >= begin && q + size <= end;
 }
 
-cuno_test(init_starts_empty) {
+cuno_test("init starts empty") {
     alignas(16) unsigned char buf[64];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -22,7 +22,7 @@ cuno_test(init_starts_empty) {
     cuno_check_eq(arena.offset, 0);
 }
 
-cuno_test(alloc_returns_memory_inside_buffer) {
+cuno_test("alloc returns memory inside buffer") {
     alignas(16) unsigned char buf[64];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -33,7 +33,7 @@ cuno_test(alloc_returns_memory_inside_buffer) {
     memset(p, 0xAB, 16);
 }
 
-cuno_test(allocations_do_not_overlap) {
+cuno_test("allocations do not overlap") {
     alignas(16) unsigned char buf[64];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -45,7 +45,7 @@ cuno_test(allocations_do_not_overlap) {
     cuno_check_ge(b, a + 10);
 }
 
-cuno_test(alloc_respects_alignment) {
+cuno_test("alloc respects alignment") {
     alignas(16) unsigned char buf[64];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -57,7 +57,7 @@ cuno_test(alloc_respects_alignment) {
     cuno_check_eq(arena.offset, 16);
 }
 
-cuno_test(alignment_is_relative_to_address_not_offset) {
+cuno_test("alignment is relative to address not offset") {
     alignas(16) unsigned char raw[65];
     Arena arena;
     arena_init(&arena, raw + 1, 64);
@@ -68,7 +68,7 @@ cuno_test(alignment_is_relative_to_address_not_offset) {
     cuno_check_eq(arena.offset, 7 + 4);
 }
 
-cuno_test(exact_fit_succeeds) {
+cuno_test("exact fit succeeds") {
     alignas(16) unsigned char buf[16];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -76,7 +76,7 @@ cuno_test(exact_fit_succeeds) {
     cuno_check_eq(arena.offset, 16);
 }
 
-cuno_test(alloc_fails_when_full_and_keeps_state) {
+cuno_test("alloc fails when full and keeps state") {
     alignas(16) unsigned char buf[16];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -87,7 +87,7 @@ cuno_test(alloc_fails_when_full_and_keeps_state) {
     cuno_check_ne(arena_alloc(&arena, 6, 1), nullptr);
 }
 
-cuno_test(padding_counts_toward_capacity) {
+cuno_test("padding counts toward capacity") {
     alignas(16) unsigned char buf[16];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -97,7 +97,7 @@ cuno_test(padding_counts_toward_capacity) {
     cuno_check_eq(arena.offset, 1);
 }
 
-cuno_test(zero_size_returns_null) {
+cuno_test("zero size returns null") {
     alignas(16) unsigned char buf[16];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -105,7 +105,7 @@ cuno_test(zero_size_returns_null) {
     cuno_check_eq(arena.offset, 0);
 }
 
-cuno_test(huge_size_does_not_overflow) {
+cuno_test("huge size does not overflow") {
     alignas(16) unsigned char buf[16];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -114,13 +114,13 @@ cuno_test(huge_size_does_not_overflow) {
     cuno_check_eq(arena.offset, 1);
 }
 
-cuno_test(empty_arena_cannot_allocate) {
+cuno_test("empty arena cannot allocate") {
     Arena arena;
     arena_init(&arena, nullptr, 0);
     cuno_check_eq(arena_alloc(&arena, 1, 1), nullptr);
 }
 
-cuno_test(reset_reuses_memory) {
+cuno_test("reset reuses memory") {
     alignas(16) unsigned char buf[64];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -132,7 +132,7 @@ cuno_test(reset_reuses_memory) {
     cuno_check_eq(arena_alloc(&arena, 32, 8), first);
 }
 
-cuno_test(rewind_releases_only_after_mark) {
+cuno_test("rewind releases only after mark") {
     alignas(16) unsigned char buf[64];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -149,7 +149,7 @@ cuno_test(rewind_releases_only_after_mark) {
     cuno_check_eq(arena_alloc(&arena, 32, 8), scratch);
 }
 
-cuno_test(marks_can_be_nested) {
+cuno_test("marks can be nested") {
     alignas(16) unsigned char buf[64];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -165,7 +165,7 @@ cuno_test(marks_can_be_nested) {
     cuno_check_eq(arena.offset, 0);
 }
 
-cuno_test(new_allocates_typed_object) {
+cuno_test("new allocates typed object") {
     typedef struct Vec3 {
         float x, y, z;
     } Vec3;
@@ -182,7 +182,7 @@ cuno_test(new_allocates_typed_object) {
     cuno_check_approx(v->z, 3.0f, 0.0f);
 }
 
-cuno_test(new_array_allocates_count_elements) {
+cuno_test("new array allocates count elements") {
     alignas(16) unsigned char buf[64];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);
@@ -196,7 +196,7 @@ cuno_test(new_array_allocates_count_elements) {
     cuno_check_eq(arena.offset, 10 * sizeof(int));
 }
 
-cuno_test(new_array_detects_count_overflow) {
+cuno_test("new array detects count overflow") {
     alignas(16) unsigned char buf[64];
     Arena arena;
     arena_init(&arena, buf, sizeof buf);

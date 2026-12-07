@@ -24,11 +24,12 @@ static void *next_of(const void *block) {
 }
 
 static void set_next(void *block, void *next) {
-    FreeNode node = { .next = next };
+    FreeNode node = {.next = next};
     memcpy(block, &node, sizeof node);
 }
 
-void pool_allocator_init(PoolAllocator *pool, void *buf, size_t cap, size_t block_size, size_t block_align) {
+void pool_allocator_init(PoolAllocator *pool, void *buf, size_t cap, size_t block_size,
+                         size_t block_align) {
     assert(pool != nullptr);
     assert(buf != nullptr || cap == 0);
     assert(block_size > 0);

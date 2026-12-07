@@ -82,8 +82,8 @@ cuno_test("blocks hold typed objects") {
     Particle *b = pool_allocator_alloc(&pool);
     cuno_require_ne(a, nullptr);
     cuno_require_ne(b, nullptr);
-    *a = (Particle){ .x = 1.0f, .life = 10 };
-    *b = (Particle){ .x = 2.0f, .life = 20 };
+    *a = (Particle){.x = 1.0f, .life = 10};
+    *b = (Particle){.x = 2.0f, .life = 20};
     cuno_check_eq(a->life, 10);
     cuno_check_eq(b->life, 20);
 }

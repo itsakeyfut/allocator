@@ -29,6 +29,12 @@ static FreeNode read_node(const unsigned char *at) {
 
 static void write_node(unsigned char *at, FreeNode node) { memcpy(at, &node, sizeof node); }
 
+static BlockHeader read_header(const unsigned char *at) {
+    BlockHeader header;
+    memcpy(&header, at, sizeof header);
+    return header;
+}
+
 static void write_header(unsigned char *at, BlockHeader header) {
     memcpy(at, &header, sizeof header);
 }
@@ -104,6 +110,67 @@ void *free_list_allocator_alloc(FreeListAllocator *list, size_t size, size_t ali
         return cur + offset;
     }
     return nullptr;
+}
+
+#ifndef NDEBUG
+static bool is_inside_free_region(const FreeListAllocator *list, const unsigned char *p) {
+    for (const unsigned char *cur = list->head; cur != nullptr; cur = read_node(cur).next) {
+        if (p >= cur && p < cur + read_node(cur).size) {
+            return true;
+        }
+    }
+    return false;
+}
+#endif
+
+void free_list_allocator_free(FreeListAllocator *list, void *ptr) {
+    assert(list != nullptr);
+    if (ptr == nullptr) {
+        return;
+    }
+
+    unsigned char *user = ptr;
+    assert(user >= list->base + sizeof(BlockHeader) && user < list->base + list->cap);
+    assert(!is_inside_free_region(list, user));
+
+    BlockHeader header = read_header(user - sizeof(BlockHeader));
+    assert(header.offset >= sizeof(BlockHeader) && header.offset <= (size_t)(user - list->base));
+    unsigned char *region = user - header.offset;
+    size_t size = header.size;
+    assert(size <= list->cap - (size_t)(region - list->base));
+
+    list->used -= size;
+
+    unsigned char *prev = nullptr;
+    unsigned char *cur = list->head;
+    while (cur != nullptr && cur < region) {
+        prev = cur;
+        cur = read_node(cur).next;
+    }
+
+    FreeNode node = {.size = size, .next = cur};
+    if (cur != nullptr && region + size == cur) {
+        FreeNode next = read_node(cur);
+        node.size += next.size;
+        node.next = next.next;
+    }
+
+    if (prev == nullptr) {
+        list->head = region;
+        write_node(region, node);
+        return;
+    }
+
+    FreeNode before = read_node(prev);
+    if (prev + before.size == region) {
+        before.size += node.size;
+        before.next = node.next;
+        write_node(prev, before);
+    } else {
+        before.next = region;
+        write_node(prev, before);
+        write_node(region, node);
+    }
 }
 
 void free_list_allocator_reset(FreeListAllocator *list) {

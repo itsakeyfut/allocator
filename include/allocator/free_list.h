@@ -23,6 +23,7 @@ typedef struct FreeListStats {
 ALLOCATOR_API void free_list_allocator_init(FreeListAllocator *list, void *buf, size_t cpa);
 [[nodiscard]] ALLOCATOR_API void *free_list_allocator_alloc(FreeListAllocator *list, size_t size,
                                                             size_t align);
+ALLOCATOR_API void free_list_allocator_free(FreeListAllocator *list, void *ptr);
 ALLOCATOR_API void free_list_allocator_reset(FreeListAllocator *list);
 [[nodiscard]] ALLOCATOR_API FreeListStats free_list_allocator_stats(const FreeListAllocator *list);
 

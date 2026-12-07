@@ -99,3 +99,89 @@ cuno_test("reset makes every block free") {
     cuno_check_eq(pool.free_count, pool.block_count);
     cuno_check_eq(pool_allocator_alloc(&pool), first);
 }
+
+cuno_test("freed block is reused first") {
+    alignas(16) unsigned char buf[128];
+    PoolAllocator pool;
+    pool_allocator_init(&pool, buf, sizeof buf, 16, 16);
+
+    void *a = pool_allocator_alloc(&pool);
+    void *b = pool_allocator_alloc(&pool);
+    cuno_require_ne(a, nullptr);
+    cuno_require_ne(b, nullptr);
+
+    pool_allocator_free(&pool, a);
+    cuno_check_eq(pool.free_count, pool.block_count - 1);
+    cuno_check_eq(pool_allocator_alloc(&pool), a);
+}
+
+cuno_test("blocks can be freed in any order") {
+    alignas(16) unsigned char buf[64];
+    PoolAllocator pool;
+    pool_allocator_init(&pool, buf, sizeof buf, 16, 16);
+    cuno_require_eq(pool.block_count, 4);
+
+    void *blocks[4];
+    for (int i = 0; i < 4; i++) {
+        blocks[i] = pool_allocator_alloc(&pool);
+        cuno_require_ne(blocks[i], nullptr);
+    }
+    pool_allocator_free(&pool, blocks[2]);
+    pool_allocator_free(&pool, blocks[0]);
+    pool_allocator_free(&pool, blocks[3]);
+    pool_allocator_free(&pool, blocks[1]);
+    cuno_check_eq(pool.free_count, 4);
+
+    for (int i = 0; i < 4; i++) {
+        cuno_check_ne(pool_allocator_alloc(&pool), nullptr);
+    }
+    cuno_check_eq(pool_allocator_alloc(&pool), nullptr);
+}
+
+cuno_test("free null does nothing") {
+    alignas(16) unsigned char buf[64];
+    PoolAllocator pool;
+    pool_allocator_init(&pool, buf, sizeof buf, 16, 16);
+    pool_allocator_free(&pool, nullptr);
+    cuno_check_eq(pool.free_count, pool.block_count);
+}
+
+static uint32_t next_random(uint32_t *state) {
+    *state = *state * 1664525u + 1013904223u;
+    return *state >> 8;
+}
+
+cuno_test("random operations keep blocks intact") {
+    enum { BLOCK_SIZE = 40, STEPS = 5000 };
+    alignas(16) static unsigned char buf[40 * 64];
+    PoolAllocator pool;
+    pool_allocator_init(&pool, buf, sizeof buf, BLOCK_SIZE, 8);
+    cuno_require_eq(pool.block_count, 64);
+
+    unsigned char *live[64];
+    unsigned char tags[64];
+    size_t count = 0;
+    uint32_t seed = 7;
+
+    for (int step = 0; step < STEPS; step++) {
+        uint32_t r = next_random(&seed);
+        bool do_alloc = count == 0 || (count < pool.block_count && r % 2 == 0);
+        if (do_alloc) {
+            unsigned char *p = pool_allocator_alloc(&pool);
+            cuno_require_ne(p, nullptr);
+            tags[count] = (unsigned char)(step & 0xFF);
+            memset(p, tags[count], BLOCK_SIZE);
+            live[count++] = p;
+        } else {
+            size_t i = next_random(&seed) % count;
+            for (size_t k = 0; k < BLOCK_SIZE; k++) {
+                cuno_require_eq(live[i][k], tags[i]);
+            }
+            pool_allocator_free(&pool, live[i]);
+            live[i] = live[count - 1];
+            tags[i] = tags[count - 1];
+            count--;
+        }
+        cuno_require_eq(pool.free_count, pool.block_count - count);
+    }
+}

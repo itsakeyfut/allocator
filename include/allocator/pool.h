@@ -17,6 +17,7 @@ typedef struct PoolAllocator {
 
 ALLOCATOR_API void pool_allocator_init(PoolAllocator *pool, void *buf, size_t cap, size_t block_size, size_t block_align);
 [[nodiscard]] ALLOCATOR_API void *pool_allocator_alloc(PoolAllocator *pool);
+ALLOCATOR_API void pool_allocator_free(PoolAllocator *pool, void *ptr);
 ALLOCATOR_API void pool_allocator_reset(PoolAllocator *pool);
 
 #ifdef __cplusplus

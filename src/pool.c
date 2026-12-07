@@ -63,6 +63,38 @@ void *pool_allocator_alloc(PoolAllocator *pool) {
     return block;
 }
 
+#ifndef NDEBUG
+static bool owns_block(const PoolAllocator *pool, const unsigned char *p) {
+    if (pool->block_count == 0 || p < pool->blocks) {
+        return false;
+    }
+    size_t distance = (size_t)(p - pool->blocks);
+    return distance / pool->stride < pool->block_count && distance % pool->stride == 0;
+}
+
+static bool is_free(const PoolAllocator *pool, const void *p) {
+    for (const void *block = pool->free_list; block != nullptr; block = next_of(block)) {
+        if (block == p) {
+            return true;
+        }
+    }
+    return false;
+}
+#endif
+
+void pool_allocator_free(PoolAllocator *pool, void *ptr) {
+    assert(pool != nullptr);
+    if (ptr == nullptr) {
+        return;
+    }
+    assert(owns_block(pool, ptr));
+    assert(!is_free(pool, ptr));
+
+    set_next(ptr, pool->free_list);
+    pool->free_list = ptr;
+    pool->free_count++;
+}
+
 void pool_allocator_reset(PoolAllocator *pool) {
     assert(pool != nullptr);
     pool->free_list = nullptr;

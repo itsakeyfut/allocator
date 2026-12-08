@@ -82,6 +82,7 @@ Arena の `mark` / `rewind` でも「後から確保したものを先に解放�
 | `void *stack_allocator_alloc(StackAllocator *stack, size_t size, size_t align)` | `align` 境界にそろった `size` バイトを確保する。足りなければ `nullptr`。`size == 0` も `nullptr` |
 | `void stack_allocator_free(StackAllocator *stack, void *ptr)` | 最後に確保したブロックを解放する。`ptr` が `nullptr` なら何もしない |
 | `void stack_allocator_reset(StackAllocator *stack)` | すべての確保を捨てる |
+| `Allocator stack_allocator_interface(StackAllocator *stack)` | 共通インタフェースとして使う（[interface.md](interface.md)） |
 
 **契約**（破ると `assert` で止まる）
 - `stack` は `nullptr` でないこと

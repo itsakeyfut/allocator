@@ -1,6 +1,7 @@
 #ifndef ALLOCATOR_STACK_H
 #define ALLOCATOR_STACK_H
 
+#include <allocator/allocator.h>
 #include <stddef.h>
 
 #ifdef __cplusplus
@@ -19,6 +20,7 @@ ALLOCATOR_API void stack_allocator_init(StackAllocator *stack, void *buf, size_t
                                                         size_t align);
 ALLOCATOR_API void stack_allocator_free(StackAllocator *stack, void *ptr);
 ALLOCATOR_API void stack_allocator_reset(StackAllocator *stack);
+[[nodiscard]] ALLOCATOR_API Allocator stack_allocator_interface(StackAllocator *stack);
 
 #ifdef __cplusplus
 }

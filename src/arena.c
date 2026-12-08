@@ -55,3 +55,40 @@ void arena_rewind(Arena *arena, ArenaMark mark) {
     assert(mark.offset <= arena->offset);
     arena->offset = mark.offset;
 }
+
+static void *arena_vtable_alloc(void *ctx, size_t size, size_t align) {
+    return arena_alloc(ctx, size, align);
+}
+
+static bool arena_vtable_resize(void *ctx, void *ptr, size_t old_size, size_t new_size,
+                                size_t align) {
+    (void)align;
+    Arena *arena = ctx;
+    size_t start = (size_t)((unsigned char *)ptr - arena->buf);
+    if (new_size <= old_size) {
+        return true;
+    }
+    if (start + old_size != arena->offset || new_size > arena->cap - start) {
+        return false;
+    }
+    arena->offset = start + new_size;
+    return true;
+}
+
+static void arena_vtable_free(void *ctx, void *ptr, size_t size, size_t align) {
+    (void)ctx;
+    (void)ptr;
+    (void)size;
+    (void)align;
+}
+
+static const AllocatorVTable ARENA_VTABLE = {
+    .alloc = arena_vtable_alloc,
+    .resize = arena_vtable_resize,
+    .free = arena_vtable_free,
+};
+
+Allocator arena_interface(Arena *arena) {
+    assert(arena != nullptr);
+    return (Allocator){.ctx = arena, .vtable = &ARENA_VTABLE};
+}

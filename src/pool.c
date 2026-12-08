@@ -107,6 +107,45 @@ void pool_allocator_reset(PoolAllocator *pool) {
     pool->free_count = pool->block_count;
 }
 
+static void *pool_vtable_alloc(void *ctx, size_t size, size_t align) {
+    PoolAllocator *pool = ctx;
+    if (size > pool->stride) {
+        return nullptr;
+    }
+    void *block = pool_allocator_alloc(pool);
+    if (block != nullptr && !align_is_aligned((uintptr_t)block, align)) {
+        pool_allocator_free(pool, block);
+        return nullptr;
+    }
+    return block;
+}
+
+static bool pool_vtable_resize(void *ctx, void *ptr, size_t old_size, size_t new_size,
+                               size_t align) {
+    (void)ptr;
+    (void)old_size;
+    (void)align;
+    const PoolAllocator *pool = ctx;
+    return new_size <= pool->stride;
+}
+
+static void pool_vtable_free(void *ctx, void *ptr, size_t size, size_t align) {
+    (void)size;
+    (void)align;
+    pool_allocator_free(ctx, ptr);
+}
+
+static const AllocatorVTable POOL_VTABLE = {
+    .alloc = pool_vtable_alloc,
+    .resize = pool_vtable_resize,
+    .free = pool_vtable_free,
+};
+
+Allocator pool_allocator_interface(PoolAllocator *pool) {
+    assert(pool != nullptr);
+    return (Allocator){.ctx = pool, .vtable = &POOL_VTABLE};
+}
+
 #ifdef CUNO_TEST
 #include <cuno/test.h>
 

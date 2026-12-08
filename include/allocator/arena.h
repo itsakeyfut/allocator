@@ -1,6 +1,7 @@
 #ifndef ALLOCATOR_ARENA_H
 #define ALLOCATOR_ARENA_H
 
+#include <allocator/allocator.h>
 #include <stddef.h>
 
 #ifdef __cplusplus
@@ -24,6 +25,7 @@ ALLOCATOR_API void arena_init(Arena *arena, void *buf, size_t cap);
 ALLOCATOR_API void arena_reset(Arena *arena);
 [[nodiscard]] ALLOCATOR_API ArenaMark arena_mark(const Arena *arena);
 ALLOCATOR_API void arena_rewind(Arena *arena, ArenaMark mark);
+[[nodiscard]] ALLOCATOR_API Allocator arena_interface(Arena *arena);
 
 #define ARENA_NEW(arena, T) ((T *)arena_alloc((arena), sizeof(T), alignof(T)))
 #define ARENA_NEW_ARRAY(arena, T, count)                                                           \

@@ -78,6 +78,7 @@ free_list → B0 → B2 → B3 → B4 → nullptr
 | `void *pool_allocator_alloc(PoolAllocator *pool)` | ブロックを 1 つ確保する。空きがなければ `nullptr` |
 | `void pool_allocator_free(PoolAllocator *pool, void *ptr)` | ブロックを返す。順序は任意。`ptr` が `nullptr` なら何もしない |
 | `void pool_allocator_reset(PoolAllocator *pool)` | すべてのブロックを空きに戻す |
+| `Allocator pool_allocator_interface(PoolAllocator *pool)` | 共通インタフェースとして使う。ブロックより大きい要求は `nullptr`（[interface.md](interface.md)） |
 
 型に合わせて初期化するときは、`sizeof` と `alignof` を渡す。
 

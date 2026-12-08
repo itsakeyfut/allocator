@@ -1,6 +1,7 @@
 #ifndef ALLOCATOR_FREE_LIST_H
 #define ALLOCATOR_FREE_LIST_H
 
+#include <allocator/allocator.h>
 #include <stddef.h>
 
 #ifdef __cplusplus
@@ -26,6 +27,7 @@ ALLOCATOR_API void free_list_allocator_init(FreeListAllocator *list, void *buf, 
 ALLOCATOR_API void free_list_allocator_free(FreeListAllocator *list, void *ptr);
 ALLOCATOR_API void free_list_allocator_reset(FreeListAllocator *list);
 [[nodiscard]] ALLOCATOR_API FreeListStats free_list_allocator_stats(const FreeListAllocator *list);
+[[nodiscard]] ALLOCATOR_API Allocator free_list_allocator_interface(FreeListAllocator *list);
 
 #ifdef __cplusplus
 }

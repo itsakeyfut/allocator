@@ -1,6 +1,7 @@
 #ifndef ALLOCATOR_POOL_H
 #define ALLOCATOR_POOL_H
 
+#include <allocator/allocator.h>
 #include <stddef.h>
 
 #ifdef __cplusplus
@@ -20,6 +21,7 @@ ALLOCATOR_API void pool_allocator_init(PoolAllocator *pool, void *buf, size_t ca
 [[nodiscard]] ALLOCATOR_API void *pool_allocator_alloc(PoolAllocator *pool);
 ALLOCATOR_API void pool_allocator_free(PoolAllocator *pool, void *ptr);
 ALLOCATOR_API void pool_allocator_reset(PoolAllocator *pool);
+[[nodiscard]] ALLOCATOR_API Allocator pool_allocator_interface(PoolAllocator *pool);
 
 #ifdef __cplusplus
 }

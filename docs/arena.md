@@ -81,6 +81,7 @@ mark は入れ子にできる。内側から順に rewind する（スタック�
 | `void arena_rewind(Arena *arena, ArenaMark mark)` | 記録した位置まで戻す |
 | `ARENA_NEW(arena, T)` | 型 `T` 1 個分を確保し、`T *` で返す |
 | `ARENA_NEW_ARRAY(arena, T, count)` | 型 `T` を `count` 個分確保し、`T *` で返す |
+| `Allocator arena_interface(Arena *arena)` | 共通インタフェースとして使う（[interface.md](interface.md)） |
 
 **契約**（破ると `assert` で止まる）
 - `arena` は `nullptr` でないこと

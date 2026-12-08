@@ -66,6 +66,42 @@ void stack_allocator_reset(StackAllocator *stack) {
     stack->last = 0;
 }
 
+static void *stack_vtable_alloc(void *ctx, size_t size, size_t align) {
+    return stack_allocator_alloc(ctx, size, align);
+}
+
+static bool stack_vtable_resize(void *ctx, void *ptr, size_t old_size, size_t new_size,
+                                size_t align) {
+    (void)align;
+    StackAllocator *stack = ctx;
+    size_t start = (size_t)((unsigned char *)ptr - stack->buf);
+    if (start != stack->last) {
+        return new_size <= old_size;
+    }
+    if (new_size > stack->cap - start) {
+        return false;
+    }
+    stack->offset = start + new_size;
+    return true;
+}
+
+static void stack_vtable_free(void *ctx, void *ptr, size_t size, size_t align) {
+    (void)size;
+    (void)align;
+    stack_allocator_free(ctx, ptr);
+}
+
+static const AllocatorVTable STACK_VTABLE = {
+    .alloc = stack_vtable_alloc,
+    .resize = stack_vtable_resize,
+    .free = stack_vtable_free,
+};
+
+Allocator stack_allocator_interface(StackAllocator *stack) {
+    assert(stack != nullptr);
+    return (Allocator){.ctx = stack, .vtable = &STACK_VTABLE};
+}
+
 #ifdef CUNO_TEST
 #include <cuno/test.h>
 

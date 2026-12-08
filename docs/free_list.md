@@ -109,6 +109,7 @@ head ───┘ → nullptr
 | `void free_list_allocator_free(FreeListAllocator *list, void *ptr)` | 確保した領域を返す。順序は任意。`ptr` が `nullptr` なら何もしない |
 | `void free_list_allocator_reset(FreeListAllocator *list)` | すべての確保を捨てる |
 | `FreeListStats free_list_allocator_stats(const FreeListAllocator *list)` | 空き領域の合計（`free_bytes`）、最大の空き領域（`largest_free`）、空き領域の数（`free_regions`）を数える。O(空き領域の数) |
+| `Allocator free_list_allocator_interface(FreeListAllocator *list)` | 共通インタフェースとして使う（[interface.md](interface.md)） |
 
 **状態**（読み取り専用として使う）
 - `cap`：管理している領域の大きさ

@@ -198,6 +198,35 @@ FreeListStats free_list_allocator_stats(const FreeListAllocator *list) {
     return stats;
 }
 
+static void *free_list_vtable_alloc(void *ctx, size_t size, size_t align) {
+    return free_list_allocator_alloc(ctx, size, align);
+}
+
+static bool free_list_vtable_resize(void *ctx, void *ptr, size_t old_size, size_t new_size,
+                                    size_t align) {
+    (void)ctx;
+    (void)ptr;
+    (void)align;
+    return new_size <= old_size;
+}
+
+static void free_list_vtable_free(void *ctx, void *ptr, size_t size, size_t align) {
+    (void)size;
+    (void)align;
+    free_list_allocator_free(ctx, ptr);
+}
+
+static const AllocatorVTable FREE_LIST_VTABLE = {
+    .alloc = free_list_vtable_alloc,
+    .resize = free_list_vtable_resize,
+    .free = free_list_vtable_free,
+};
+
+Allocator free_list_allocator_interface(FreeListAllocator *list) {
+    assert(list != nullptr);
+    return (Allocator){.ctx = list, .vtable = &FREE_LIST_VTABLE};
+}
+
 #ifdef CUNO_TEST
 #include <cuno/test.h>
 
